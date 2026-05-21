@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WK20 社群项目产出全景看板</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; background: #f0f2f5; color: #1a1a2e; padding: 24px; }
+.container { max-width: 1400px; margin: 0 auto; }
+
+/* Header */
+.header { background: linear-gradient(135deg, #1a237e 0%, #283593 50%, #3949ab 100%); border-radius: 16px; padding: 32px 40px; margin-bottom: 24px; color: white; position: relative; overflow: hidden; }
+.header::before { content: ''; position: absolute; top: -50%; right: -20%; width: 400px; height: 400px; background: rgba(255,255,255,0.03); border-radius: 50%; }
+.header h1 { font-size: 28px; font-weight: 700; margin-bottom: 8px; letter-spacing: 1px; }
+.header .subtitle { font-size: 15px; opacity: 0.85; }
+.header .meta { display: flex; gap: 32px; margin-top: 16px; flex-wrap: wrap; }
+.header .meta-item { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.header .meta-item .label { opacity: 0.7; }
+.header .meta-item .value { font-weight: 600; font-size: 18px; }
+
+/* Summary Cards */
+.summary-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+.summary-card { background: white; border-radius: 12px; padding: 20px 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+.summary-card .card-label { font-size: 13px; color: #666; margin-bottom: 6px; }
+.summary-card .card-value { font-size: 28px; font-weight: 700; }
+.summary-card .card-change { font-size: 13px; margin-top: 4px; }
+.summary-card .card-change.up { color: #e53935; }
+.summary-card .card-change.down { color: #43a047; }
+.summary-card.gold { border-left: 4px solid #f59e0b; }
+.summary-card.blue { border-left: 4px solid #3b82f6; }
+.summary-card.green { border-left: 4px solid #10b981; }
+.summary-card.purple { border-left: 4px solid #8b5cf6; }
+
+/* Section */
+.section { background: white; border-radius: 12px; padding: 24px; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+.section-title { font-size: 18px; font-weight: 600; color: #1a237e; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+.section-title .badge { background: #e8eaf6; color: #3949ab; font-size: 12px; padding: 2px 10px; border-radius: 12px; font-weight: 500; }
+
+/* Table */
+.table-wrapper { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+thead th { background: #f8f9fc; color: #1a237e; font-weight: 600; padding: 12px 16px; text-align: left; border-bottom: 2px solid #e0e0e0; white-space: nowrap; }
+thead th:first-child { border-radius: 8px 0 0 0; }
+thead th:last-child { border-radius: 0 8px 0 0; }
+tbody td { padding: 10px 16px; border-bottom: 1px solid #f0f0f0; }
+tbody tr:hover { background: #f5f7ff; }
+tbody tr:nth-child(even) { background: #fafbfc; }
+tbody tr:nth-child(even):hover { background: #f5f7ff; }
+.rank { font-weight: 700; text-align: center; width: 40px; }
+.rank-1 { color: #f59e0b; }
+.rank-2 { color: #9e9e9e; }
+.rank-3 { color: #cd7f32; }
+.project-name { font-weight: 500; }
+.tag { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 4px; font-weight: 500; white-space: nowrap; }
+.tag-live { background: #e3f2fd; color: #1565c0; }
+.tag-gold { background: #fff3e0; color: #e65100; }
+.tag-niu { background: #e8f5e9; color: #2e7d32; }
+.tag-open { background: #f3e5f5; color: #7b1fa2; }
+.supervisor { font-weight: 500; }
+.change-up { color: #e53935; font-weight: 600; }
+.change-down { color: #43a047; font-weight: 600; }
+.change-fire { background: #ffebee; padding: 2px 6px; border-radius: 4px; }
+
+/* Charts row */
+.chart-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+.chart-card { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+.chart-card.full { grid-column: 1 / -1; }
+.chart-card .chart-title { font-size: 15px; font-weight: 600; color: #333; margin-bottom: 12px; }
+.chart-box { width: 100%; height: 360px; }
+.chart-box.tall { height: 480px; }
+
+/* Group summary */
+.group-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.group-card { background: #f8f9fc; border-radius: 10px; padding: 16px; border-left: 4px solid #3949ab; }
+.group-card .g-name { font-weight: 600; font-size: 14px; margin-bottom: 8px; }
+.group-card .g-detail { font-size: 13px; color: #555; }
+.group-card .g-detail span { display: inline-block; margin-right: 16px; }
+.group-card .g-detail strong { color: #1a237e; }
+
+/* Highlight box */
+.highlight-box { background: linear-gradient(135deg, #fff3e0, #fff8e1); border: 1px solid #ffe082; border-radius: 10px; padding: 16px 20px; margin-bottom: 16px; }
+.highlight-box .h-title { font-weight: 600; font-size: 14px; color: #e65100; margin-bottom: 6px; }
+.highlight-box .h-body { font-size: 13px; color: #555; line-height: 1.6; }
+
+@media (max-width: 768px) {
+  body { padding: 12px; }
+  .summary-row { grid-template-columns: repeat(2, 1fr); }
+  .chart-row { grid-template-columns: 1fr; }
+  .group-grid { grid-template-columns: 1fr; }
+  .header h1 { font-size: 22px; }
+  .header .meta { gap: 16px; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- ===== Header ===== -->
+  <div class="header">
+    <h1>📊 WK20 社群项目产出全景看板</h1>
+    <div class="subtitle">项目价值产出从高到低全排序 · 含组别 / 督导 / 变化分析</div>
+    <div class="meta">
+      <div class="meta-item"><span class="label">周期</span><span class="value">WK20 (5.11 - 5.17)</span></div>
+      <div class="meta-item"><span class="label">项目总数</span><span class="value">20 个</span></div>
+      <div class="meta-item"><span class="label">总产出</span><span class="value">3,611.46 万</span></div>
+      <div class="meta-item"><span class="label">环比变化</span><span class="value" style="color:#ffcdd2;">+4.61%</span></div>
+    </div>
+  </div>
+
+  <!-- ===== Summary Cards ===== -->
+  <div class="summary-row">
+    <div class="summary-card gold">
+      <div class="card-label">🏆 产出冠军</div>
+      <div class="card-value">692.66万</div>
+      <div style="font-size:13px;color:#555;margin-top:4px;">音乐高价值主播业务</div>
+      <div class="card-change up">↑ +23.73 万 · 张津闻·三组</div>
+    </div>
+    <div class="summary-card blue">
+      <div class="card-label">🔥 增量最大</div>
+      <div class="card-value">+89.77万</div>
+      <div style="font-size:13px;color:#555;margin-top:4px;">金条-头客业务</div>
+      <div class="card-change up">↑ 贾婕·综合组</div>
+    </div>
+    <div class="summary-card green">
+      <div class="card-label">📈 增幅最高</div>
+      <div class="card-value">+92.4%</div>
+      <div style="font-size:13px;color:#555;margin-top:4px;">磁力金牛大服饰业务</div>
+      <div class="card-change up">↑ 32.35→62.25万 · 谈娟·一组</div>
+    </div>
+    <div class="summary-card purple">
+      <div class="card-label">👥 涉及督导</div>
+      <div class="card-value">4 位</div>
+      <div style="font-size:13px;color:#555;margin-top:4px;">张津闻 / 贾婕 / 谈娟 / 张子涵</div>
+      <div class="card-change" style="color:#666;">共 6 个组</div>
+    </div>
+  </div>
+
+  <!-- ===== Full Project Ranking ===== -->
+  <div class="section">
+    <div class="section-title">📋 项目产出全排名 <span class="badge">WK20</span></div>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th style="text-align:center;width:44px;">#</th>
+            <th>项目名称</th>
+            <th>业务类型</th>
+            <th>组别（督导）</th>
+            <th style="text-align:right;">WK20 (万)</th>
+            <th style="text-align:right;">较WK19变化</th>
+          </tr>
+        </thead>
+        <tbody id="projectTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ===== Charts Row ===== -->
+  <div class="chart-row">
+    <div class="chart-card">
+      <div class="chart-title">🥇 TOP5 项目 · WK20 产出对比</div>
+      <div class="chart-box" id="top5Chart"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">📊 WK19→WK20 变化 TOP5</div>
+      <div class="chart-box" id="changeChart"></div>
+    </div>
+  </div>
+
+  <div class="chart-row">
+    <div class="chart-card full">
+      <div class="chart-title">📈 所有项目 WK19→WK20 变化一览</div>
+      <div class="chart-box tall" id="allChangeChart"></div>
+    </div>
+  </div>
+
+  <!-- ===== Group Summary ===== -->
+  <div class="section">
+    <div class="section-title">🏢 各督导组产出汇总</div>
+    <div class="group-grid" id="groupGrid"></div>
+  </div>
+
+  <!-- ===== Highlights ===== -->
+  <div class="section">
+    <div class="section-title">💡 WK20 核心洞察</div>
+    <div class="highlight-box">
+      <div class="h-title">🔥 增长冠军（增量 TOP3）</div>
+      <div class="h-body">
+        ① <strong>金条-头客</strong> +89.77万（贾婕·综合组）— 从312.74→402.51万，增量全场第一<br>
+        ② <strong>粉条-游戏</strong> +30.53万（贾婕·运营五组）— 从366.21→396.74万<br>
+        ③ <strong>磁力金牛大服饰</strong> +29.90万（谈娟·一组）— 从32.35→62.25万，<strong>增幅高达92.4%🔥</strong>
+      </div>
+    </div>
+    <div class="highlight-box" style="background:linear-gradient(135deg,#ffebee,#fce4ec);border-color:#ef9a9a;">
+      <div class="h-title" style="color:#c62828;">⚠️ 下降较大</div>
+      <div class="h-body">
+        ① <strong>舞蹈高价值主播</strong> -11.95万（张津闻·三组）— 695.43→683.48万<br>
+        ② <strong>社交-特效师</strong> -11.70万（贾婕·运营六组）— 560.88→549.18万
+      </div>
+    </div>
+    <div class="highlight-box" style="background:linear-gradient(135deg,#e3f2fd,#e8eaf6);border-color:#90caf9;">
+      <div class="h-title" style="color:#1565c0;">📊 人效洞察</div>
+      <div class="h-body">
+        <strong>张津闻·三组</strong> 人效148.25万/人最高，以一己之力扛起1,528.42万总产出（占总盘42.3%）<br>
+        <strong>贾婕·运营五组</strong> 人效102.13万/人，3个项目中有2个金条粉条类增长强劲<br>
+        <strong>张子涵·二组</strong> 人效5.36万/人最低，泛知识+二次元两个项目合计仅43.07万，需关注
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Footer ===== -->
+  <div style="text-align:center;padding:20px;color:#999;font-size:13px;">
+    数据来源：社群项目多维产出数据分析看板 · 生成时间：WK20 (5.11-5.17)
+  </div>
+
+</div>
+
+<script>
+// ── Data ──
+const projects = [
+  { name: '音乐高价值主播业务', wk20: 692.66, wk19: 668.93, chg: 23.73, type: '内容促产-直播', typeCls: 'tag-live', group: '高价值项目三组（张津闻）', sup: '张津闻' },
+  { name: '舞蹈高价值主播业务', wk20: 683.48, wk19: 695.43, chg: -11.95, type: '内容促产-直播', typeCls: 'tag-live', group: '高价值项目三组（张津闻）', sup: '张津闻' },
+  { name: '社交-特效师业务', wk20: 549.18, wk19: 560.88, chg: -11.70, type: '内容促产-打开理由', typeCls: 'tag-open', group: '高价值项目运营六组（贾婕）', sup: '贾婕' },
+  { name: '金条-头客业务', wk20: 402.51, wk19: 312.74, chg: 89.77, type: '转化营收-金条粉条', typeCls: 'tag-gold', group: '综合项目运营组（贾婕）', sup: '贾婕' },
+  { name: '粉条-游戏业务', wk20: 396.74, wk19: 366.21, chg: 30.53, type: '转化营收-金条粉条', typeCls: 'tag-gold', group: '高价值项目运营五组（贾婕）', sup: '贾婕' },
+  { name: '金条-医疗业务', wk20: 220.63, wk19: 211.41, chg: 9.22, type: '转化营收-金条粉条', typeCls: 'tag-gold', group: '高价值项目运营五组（贾婕）', sup: '贾婕' },
+  { name: '美妆电商中小商家业务', wk20: 207.12, wk19: 204.11, chg: 3.01, type: '转化营收-磁力金牛', typeCls: 'tag-niu', group: '高价值项目一组（谈娟）', sup: '谈娟' },
+  { name: '磁力金牛美妆业务', wk20: 140.51, wk19: 140.31, chg: 0.20, type: '转化营收-磁力金牛', typeCls: 'tag-niu', group: '高价值项目一组（谈娟）', sup: '谈娟' },
+  { name: '直播大舞台高价值主播业务', wk20: 76.31, wk19: 75.52, chg: 0.79, type: '内容促产-直播', typeCls: 'tag-live', group: '高价值项目三组（张津闻）', sup: '张津闻' },
+  { name: '传统文化高价值主播业务', wk20: 75.97, wk19: 75.67, chg: 0.30, type: '内容促产-直播', typeCls: 'tag-live', group: '高价值项目三组（张津闻）', sup: '张津闻' },
+  { name: '磁力金牛大服饰业务', wk20: 62.25, wk19: 32.35, chg: 29.90, type: '转化营收-磁力金牛', typeCls: 'tag-niu', group: '高价值项目一组（谈娟）', sup: '谈娟' },
+  { name: '泛知识业务', wk20: 26.30, wk19: 26.56, chg: -0.26, type: '内容促产-打开理由', typeCls: 'tag-open', group: '高价值项目二组（张子涵）', sup: '张子涵' },
+  { name: '村医业务', wk20: 24.44, wk19: 26.00, chg: -1.56, type: '内容促产-打开理由', typeCls: 'tag-open', group: '高价值项目运营五组（贾婕）', sup: '贾婕' },
+  { name: '二次元青娱业务', wk20: 16.77, wk19: 19.09, chg: -2.32, type: '内容促产-打开理由', typeCls: 'tag-open', group: '高价值项目二组（张子涵）', sup: '张子涵' },
+  { name: '健康-医生认证业务', wk20: 13.87, wk19: 14.12, chg: -0.25, type: '内容促产-打开理由', typeCls: 'tag-open', group: '高价值项目运营五组（贾婕）', sup: '贾婕' },
+  { name: '生活家业务', wk20: 10.52, wk19: 10.56, chg: -0.04, type: '内容促产-打开理由', typeCls: 'tag-open', group: '综合项目运营组（贾婕）', sup: '贾婕' },
+  { name: 'AI创想家业务', wk20: 6.58, wk19: 6.85, chg: -0.27, type: '内容促产-打开理由', typeCls: 'tag-open', group: '高价值项目运营六组（贾婕）', sup: '贾婕' },
+  { name: '影视-版权业务', wk20: 4.22, wk19: 4.37, chg: -0.15, type: '内容促产-打开理由', typeCls: 'tag-open', group: '综合项目运营组（贾婕）', sup: '贾婕' },
+  { name: '影视综业务', wk20: 0.95, wk19: 1.04, chg: -0.09, type: '内容促产-打开理由', typeCls: 'tag-open', group: '高价值项目运营六组（贾婕）', sup: '贾婕' },
+  { name: '粉条-鞋服业务', wk20: 0.45, wk19: 0.23, chg: 0.22, type: '转化营收-金条粉条', typeCls: 'tag-gold', group: '高价值项目一组（谈娟）', sup: '谈娟' },
+];
+
+const groups = [
+  { name: '高价值项目三组（张津闻）', sup: '张津闻', total: 1528.42, count: 4, empEff: 148.25, color: '#1565c0' },
+  { name: '高价值项目运营五组（贾婕）', sup: '贾婕', total: 655.68, count: 3, empEff: 102.13, color: '#00838f' },
+  { name: '高价值项目运营六组（贾婕）', sup: '贾婕', total: 556.71, count: 3, empEff: 81.51, color: '#5c6bc0' },
+  { name: '综合项目运营组（贾婕）', sup: '贾婕', total: 417.25, count: 3, empEff: 70.96, color: '#0277bd' },
+  { name: '高价值项目一组（谈娟）', sup: '谈娟', total: 410.33, count: 4, empEff: 62.84, color: '#00695c' },
+  { name: '高价值项目二组（张子涵）', sup: '张子涵', total: 43.07, count: 2, empEff: 5.36, color: '#37474f' },
+];
+
+// ── Render Table ──
+const rankIcons = ['🥇','🥈','🥉','','','','','','','','','','','','','','','','',''];
+const tbody = document.getElementById('projectTableBody');
+projects.forEach((p, i) => {
+  const rankNum = i + 1;
+  const icon = rankIcons[i] || '';
+  const cls = rankNum === 1 ? 'rank-1' : rankNum === 2 ? 'rank-2' : rankNum === 3 ? 'rank-3' : '';
+  const chgCls = p.chg >= 0 ? 'change-up' : 'change-down';
+  const chgSign = p.chg >= 0 ? '+' : '';
+  const fire = p.chg >= 20 || (p.chg > 0 && p.wk19 > 0 && p.chg/p.wk19 > 0.3) ? ' 🔥' : '';
+  const row = document.createElement('tr');
+  row.innerHTML = `
+    <td class="rank ${cls}">${icon || rankNum}</td>
+    <td class="project-name">${p.name}</td>
+    <td><span class="tag ${p.typeCls}">${p.type}</span></td>
+    <td><span class="supervisor">${p.group}</span></td>
+    <td style="text-align:right;font-weight:600;">${p.wk20.toFixed(2)}</td>
+    <td style="text-align:right;"><span class="${chgCls}">${chgSign}${p.chg.toFixed(2)}万${fire}</span></td>
+  `;
+  tbody.appendChild(row);
+});
+
+// ── Chart 1: TOP5 Bar ──
+const top5 = projects.slice(0, 5);
+const c1 = echarts.init(document.getElementById('top5Chart'));
+c1.setOption({
+  tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: params => `${params[0].name}<br/>WK20: <strong>${params[0].value.toFixed(2)}万</strong>` },
+  grid: { left: '3%', right: '4%', bottom: '15%', containLabel: true },
+  xAxis: { type: 'category', data: top5.map(p => p.name.replace('业务','')), axisLabel: { rotate: 20, fontSize: 11 } },
+  yAxis: { type: 'value', name: '万/周', nameTextStyle: { fontSize: 11 } },
+  series: [{
+    type: 'bar',
+    data: top5.map(p => ({ value: p.wk20, itemStyle: { color: p.chg >= 0 ? '#e53935' : '#43a047' } })),
+    barWidth: '55%',
+    label: { show: true, position: 'top', formatter: '{c}', fontSize: 12, fontWeight: 'bold' }
+  }]
+});
+
+// ── Chart 2: Change TOP5 ──
+const sortedByChg = [...projects].sort((a,b) => Math.abs(b.chg) - Math.abs(a.chg));
+const changeTop5 = sortedByChg.slice(0, 5);
+const c2 = echarts.init(document.getElementById('changeChart'));
+c2.setOption({
+  tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: params => `${params[0].name}<br/>变化: <strong>${params[0].value.toFixed(2)}万</strong>` },
+  grid: { left: '3%', right: '4%', bottom: '15%', containLabel: true },
+  xAxis: { type: 'category', data: changeTop5.map(p => p.name.replace('业务','')), axisLabel: { rotate: 20, fontSize: 11 } },
+  yAxis: { type: 'value', name: '万', nameTextStyle: { fontSize: 11 } },
+  series: [{
+    type: 'bar',
+    data: changeTop5.map(p => ({ value: p.chg, itemStyle: { color: p.chg >= 0 ? '#e53935' : '#43a047' } })),
+    barWidth: '55%',
+    label: { show: true, position: 'top', formatter: p => (p.value >= 0 ? '+' : '') + p.value.toFixed(2), fontSize: 12, fontWeight: 'bold' }
+  }]
+});
+
+// ── Chart 3: All Changes ──
+const sortedByName = [...projects].sort((a,b) => b.wk20 - a.wk20);
+const c3 = echarts.init(document.getElementById('allChangeChart'));
+c3.setOption({
+  tooltip: {
+    trigger: 'axis',
+    axisPointer: { type: 'shadow' },
+    formatter: params => {
+      const i = params[0].dataIndex;
+      const p = sortedByName[i];
+      return `<strong>${p.name}</strong><br/>WK19: ${p.wk19.toFixed(2)}万 → WK20: ${p.wk20.toFixed(2)}万<br/>变化: <strong>${p.chg >= 0 ? '+' : ''}${p.chg.toFixed(2)}万</strong>`;
+    }
+  },
+  legend: { data: ['WK19', 'WK20'], top: 0 },
+  grid: { left: '3%', right: '4%', bottom: '8%', containLabel: true },
+  xAxis: { type: 'category', data: sortedByName.map(p => p.name.replace('业务合作运营项目','').replace('业务','')), axisLabel: { rotate: 45, fontSize: 10, interval: 0 } },
+  yAxis: { type: 'value', name: '万/周' },
+  series: [
+    { name: 'WK19', type: 'bar', barWidth: '30%', barGap: '10%', data: sortedByName.map(p => p.wk19), itemStyle: { color: '#90a4ae' } },
+    { name: 'WK20', type: 'bar', barWidth: '30%', data: sortedByName.map(p => ({ value: p.wk20, itemStyle: { color: p.chg >= 0 ? '#e53935' : '#43a047' } })) }
+  ]
+});
+
+// ── Group Grid ──
+const groupGrid = document.getElementById('groupGrid');
+groups.forEach(g => {
+  const card = document.createElement('div');
+  card.className = 'group-card';
+  card.style.borderLeftColor = g.color;
+  card.innerHTML = `
+    <div class="g-name" style="color:${g.color}">${g.name}</div>
+    <div class="g-detail">
+      <span>🏆 总产出 <strong>${g.total.toFixed(2)}万</strong></span>
+      <span>📦 ${g.count} 个项目</span>
+      <span>👤 人效 <strong>${g.empEff.toFixed(2)}万/人</strong></span>
+    </div>
+  `;
+  groupGrid.appendChild(card);
+});
+
+// ── Resize ──
+window.addEventListener('resize', () => { c1.resize(); c2.resize(); c3.resize(); });
+</script>
+</body>
+</html>
